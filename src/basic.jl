@@ -87,7 +87,7 @@ function extractG25(from::AbstractDataFrame; cols = String[])
         if ismissing(date[i]) && !ismissing(dateBP[i])
             try
                 yearBP = dateBP[i]
-                if typeof(year) != Float64
+                if typeof(yearBP) != Float64
                     yearBP = parse(Float64, year)
                 end
                 yearCE = 1950 - yearBP
@@ -154,8 +154,6 @@ column titles as a String array.
 """
 function extractG25(filename::AbstractString; cols = String[])
     rawdata = DataFrame(CSV.File(filename))
-    # Drop first column that is currently empty.
-    rawdata = rawdata[!, 2:end]
     samples = _fix_lat_long(rawdata)
     return extractG25(samples; cols)
 end
