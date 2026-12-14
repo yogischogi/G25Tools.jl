@@ -55,8 +55,6 @@ end
 
 Extract G25 data from a DataFrame that is in the form
 of the main file of ancient samples.
-The main file can be found at:
-https://www.exploreyourdna.com/ancient-samples.aspx
 
 Return a DataFrame in a simplified format that represents samples
 as Names and their G25 coordinates.
@@ -80,7 +78,28 @@ function extractG25(from::AbstractDataFrame; cols = String[])
         PC19 = Float64[], PC20 = Float64[], PC21 = Float64[], PC22 = Float64[],
         PC23 = Float64[], PC24 = Float64[], PC25 = Float64[]
     )
-    date = source[!, "mean ad/bc"]
+    # date = source[!, "mean ad/bc"]
+    date = source[!, "date ajeje"]
+    dateBP = source[!, "Date mean in BP in years before 1950 CE [OxCal mu for a direct radiocarbon date, and average of range for a contextual date]"]
+
+    # If date is missing try to extract it from dataBP.
+    for (i, line) in enumerate(source.g25)
+        if ismissing(date[i]) && !ismissing(dateBP[i])
+            try
+                yearBP = dateBP[i]
+                if typeof(year) != Float64
+                    yearBP = parse(Float64, year)
+                end
+                yearCE = 1950 - yearBP
+                date[i] = yearCE
+            catch e
+                # May happen often because format is not well defined.
+                # println("Problem extracting date: $e")
+            end
+        end
+    end
+
+    # Extract date and conert it to data string.
     for (i, line) in enumerate(source.g25)
         datestring = ""
         if !ismissing(date[i])
@@ -135,6 +154,8 @@ column titles as a String array.
 """
 function extractG25(filename::AbstractString; cols = String[])
     rawdata = DataFrame(CSV.File(filename))
+    # Drop first column that is currently empty.
+    rawdata = rawdata[!, 2:end]
     samples = _fix_lat_long(rawdata)
     return extractG25(samples; cols)
 end
